@@ -1,0 +1,19 @@
+{"products":[
+ {"handle":"crucial-8gb-ddr3l-sodimm","title":"Crucial 8GB DDR3L-1600 SODIMM PC3L-12800 1.35V Laptop Memory","vendor":"Crucial","product_type":"Memory",
+  "variants":[{"id":111,"title":"Default Title","price":"27.99","available":true,"sku":"CT102464BF160B"}]},
+ {"handle":"kingston-16gb-kit-ddr3l","title":"Kingston 16GB (2 x 8GB) DDR3L-1600 SO-DIMM PC3L-12800 1.35V Kit","vendor":"Kingston","product_type":"Memory",
+  "variants":[{"id":222,"title":"Default Title","price":"49.00","available":true,"sku":"KVR16LS11K2/16"}]},
+ {"handle":"generic-8gb-ddr3-sodimm","title":"Generic 8GB DDR3 1600MHz SODIMM Laptop RAM 1.5V","vendor":"NoName","product_type":"Memory",
+  "variants":[{"id":333,"title":"Default Title","price":"19.50","available":true,"sku":"GEN8D3"}]},
+ {"handle":"samsung-8gb-ddr3-udimm","title":"Samsung 8GB DDR3-1600 UDIMM PC3-12800 Desktop Memory 1.5V","vendor":"Samsung","product_type":"Memory",
+  "variants":[{"id":444,"title":"Default Title","price":"16.00","available":true,"sku":"M378B1G73QH0"}]},
+ {"handle":"hynix-8gb-ddr3l-ecc","title":"Hynix 8GB DDR3L-1333 ECC Registered RDIMM PC3L-10600R Server","vendor":"Hynix","product_type":"Memory",
+  "variants":[{"id":555,"title":"Default Title","price":"11.00","available":true,"sku":"HMT41GR7MFR4A"}]},
+ {"handle":"crucial-4gb-ddr3l-sodimm","title":"Crucial 4GB DDR3L-1600 SODIMM PC3L-12800 1.35V","vendor":"Crucial","product_type":"Memory",
+  "variants":[{"id":666,"title":"Default Title","price":"17.99","available":true,"sku":"CT51264BF160B"}]},
+ {"handle":"oos-8gb-ddr3l","title":"Micron 8GB DDR3L-1600 SODIMM PC3L-12800 1.35V","vendor":"Micron","product_type":"Memory",
+  "variants":[{"id":777,"title":"Default Title","price":"21.00","available":false,"sku":"MT16KTF1G64HZ"}]},
+ {"handle":"td3-in-catalog","title":"Behringer TD-3-BK Analog Bass Line Synthesizer","vendor":"Behringer","product_type":"Synthesizer",
+  "variants":[{"id":888,"title":"Black","price":"139.00","available":true,"sku":"TD3BK"},
+              {"id":889,"title":"Silver","price":"142.00","available":false,"sku":"TD3SR"}]}
+]}

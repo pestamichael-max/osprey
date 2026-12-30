@@ -1,0 +1,29 @@
+name = "storage"
+description = "Drives: SSD, NVMe, spinning disk"
+
+# Terabyte rule declared first, with a scale factor converting to gigabytes so
+# that unit cost is comparable across the whole category.  Scale-as-data is how
+# unit conversion is declared rather than coded.
+[[attributes]]
+name = "capacity_gb"
+type = "int"
+patterns = ['(\d{1,2}(?:\.\d)?)\s*tb\b']
+scale = 1000.0
+
+[[attributes]]
+name = "capacity_gb"
+type = "int"
+patterns = ['(\d{3,5})\s*gb\b']
+
+[[attributes]]
+name = "rpm"
+type = "int"
+patterns = ['\b(5400|5900|7200|10000|15000)\s*rpm\b']
+
+[[attributes]]
+name = "interface"
+type = "enum"
+[attributes.options]
+nvme = ['\bnvme\b', '\bm\.?2\b', '\bpcie\b']
+sata = ['\bsata\b', '\b2\.5"?\b']
+sas  = ['\bsas\b']

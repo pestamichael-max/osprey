@@ -1,0 +1,5 @@
+# The null profile.  A SPEC watch in a domain with no authored profile degrades
+# to pure title matching rather than failing outright, which keeps the tool
+# usable on day one in any domain at all.
+name = "generic"
+description = "No attribute extraction; title matching only"

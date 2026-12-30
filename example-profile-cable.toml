@@ -1,0 +1,34 @@
+name = "cable"
+description = "Bulk cable and patch leads sold by length"
+quantity_attribute = "count"
+
+[[attributes]]
+name = "length_m"
+type = "float"
+patterns = ['(\d+(?:\.\d+)?)\s*(?:m|metre|meter)s?\b']
+
+[[attributes]]
+name = "length_m"
+type = "float"
+patterns = ['(\d+(?:\.\d+)?)\s*(?:ft|foot|feet)\b']
+scale = 0.3048
+
+[[attributes]]
+name = "count"
+type = "int"
+patterns = ['(\d{1,3})[\s-]*(?:pack|pk|pcs)\b']
+
+[[attributes]]
+name = "gauge_awg"
+type = "int"
+patterns = ['(\d{1,2})\s*awg\b']
+
+[[attributes]]
+name = "connector"
+type = "enum"
+[attributes.options]
+xlr    = ['\bxlr\b']
+trs    = ['\btrs\b', '\b1/4"?\s*balanced\b']
+ts     = ['\bts\b', '\binstrument\b']
+[relations]
+gauge_awg = "downward_compatible"

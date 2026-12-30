@@ -1,0 +1,126 @@
+# Memory modules.  Ported from the hardcoded extractor of v0.1.0; retained as a
+# shipped profile because it exercises every feature of the profile grammar --
+# compound capture, enum synonyms, boolean flags, derived arithmetic, and an
+# asymmetric compatibility relation.
+
+name = "ram"
+description = "Memory modules (DIMM, SO-DIMM); DDR generations"
+quantity_attribute = "modules"
+
+# Compound capture FIRST: "16GB (2 x 8GB)" is two 8GB modules, not one 16GB
+# module.  Misreading this is the commonest failure in memory scrapers and
+# corrupts unit cost by exactly the module count.
+[[attributes]]
+type = "int"
+patterns = ['(?P<modules>\d{1,2})\s*[x×]\s*(?P<capacity_gb>\d{1,3})\s*gb']
+
+[[attributes]]
+name = "capacity_gb"
+type = "int"
+patterns = ['(\d{1,3})\s*gb']
+
+[[attributes]]
+name = "modules"
+type = "int"
+patterns = ['kit\s+of\s+(\d{1,2})', '\((\d{1,2})\s*(?:pcs?|pieces|sticks)\)']
+
+[[attributes]]
+name = "ddr_gen"
+type = "int"
+patterns = ['\bddr(\d)l?\b']
+
+# DDR3-1600 form preferred; PC3-12800 handled by the derived rule below because
+# the published bandwidth is a truncation of MT/s x 8.
+[[attributes]]
+name = "speed_mts"
+type = "int"
+patterns = ['\bddr\d[l]?[\s-]{0,2}(\d{3,5})\b', '\b(1066|1333|1600|1866|2133|2400|2666|3200)\s*mhz\b']
+
+# PC-designation speed grades, declared as an explicit table.  A derived
+# expression cannot do this correctly: the published bandwidth is a truncation
+# of MT/s x 8 -- PC3-10600 is really 10666 MB/s -- so pc/8 yields 1325 where
+# the canonical answer is 1333.  Arithmetic here would be confidently wrong.
+# The trailing [a-z]? admits the JEDEC rank suffix: PC3L-10600R, PC3-12800U.
+[[attributes]]
+name = "speed_mts"
+type = "int"
+patterns = ['\bpc\d?l?[\s-]{0,2}6400[a-z]?\b']
+present_value = 800
+
+[[attributes]]
+name = "speed_mts"
+type = "int"
+patterns = ['\bpc\d?l?[\s-]{0,2}8500[a-z]?\b']
+present_value = 1066
+
+[[attributes]]
+name = "speed_mts"
+type = "int"
+patterns = ['\bpc\d?l?[\s-]{0,2}10600[a-z]?\b']
+present_value = 1333
+
+[[attributes]]
+name = "speed_mts"
+type = "int"
+patterns = ['\bpc\d?l?[\s-]{0,2}12800[a-z]?\b']
+present_value = 1600
+
+[[attributes]]
+name = "speed_mts"
+type = "int"
+patterns = ['\bpc\d?l?[\s-]{0,2}14900[a-z]?\b']
+present_value = 1866
+
+[[attributes]]
+name = "speed_mts"
+type = "int"
+patterns = ['\bpc\d?l?[\s-]{0,2}17000[a-z]?\b']
+present_value = 2133
+
+[[attributes]]
+name = "speed_mts"
+type = "int"
+patterns = ['\bpc\d?l?[\s-]{0,2}(?:19200|21300|25600)[a-z]?\b']
+present_value = 2400
+
+[[attributes]]
+name = "voltage"
+type = "float"
+patterns = ['(\d\.\d{1,2})\s*v\b']
+
+# The JEDEC "L" suffix IS the 1.35V designation, so inferring from it is
+# reading an explicit marking, not guessing at silence.  Declared after the
+# numeric rule so a stated voltage always wins.
+[[attributes]]
+name = "voltage"
+type = "float"
+patterns = ['\bddr3l\b', '\bpc3l\b', '\blow\s*volt']
+present_value = 1.35
+
+[[attributes]]
+name = "ecc"
+type = "bool"
+patterns = ['\becc\b']
+present_value = true
+
+[[attributes]]
+name = "registered"
+type = "bool"
+patterns = ['\b(?:registered|rdimm|buffered)\b']
+present_value = true
+
+[[attributes]]
+name = "form"
+type = "enum"
+[attributes.options]
+sodimm = ['\bso[\s-]?dimm\b', '\bsodimm\b', '\blaptop\b', '\bnotebook\b']
+udimm  = ['\budimm\b', '\bdesktop\b', '\bdimm\b']
+
+[[derived]]
+name = "total_gb"
+expression = "capacity_gb * modules"
+
+[relations]
+# DDR3L is dual-voltage and satisfies a 1.5V socket; plain DDR3 does not
+# satisfy a 1.35V one.  The asymmetry belongs here, beside the domain.
+voltage = "downward_compatible"
