@@ -108,14 +108,11 @@ class JsonLdPage:
         Returns
         -------
         tuple[list[RawOffer], str | None]
-            A 304 response yields no offers and no error: the page is
-            genuinely unchanged since the last sweep, which is information, not
-            failure.  The sweep counters distinguish the two.
+            On a 304 the page is unchanged, so the copy kept from the last full
+            fetch is read again and its price recorded as today's.
         """
         response = fetcher.get(self.url)
-        if response.from_cache:
-            return [], None
-        if not response.ok():
+        if not response.body:
             return [], response.error or f"HTTP {response.status}"
         return offers_from_document(response.body, self.source_id, self.url), None
 
@@ -305,9 +302,7 @@ class ShopifyProduct:
     def collect(self, fetcher: Fetcher) -> tuple[list[RawOffer], str | None]:
         """Fetch the .js endpoint and expand its variants."""
         response = fetcher.get(self.url)
-        if response.from_cache:
-            return [], None
-        if not response.ok():
+        if not response.body:
             return [], response.error or f"HTTP {response.status}"
         try:
             product = json.loads(response.body)

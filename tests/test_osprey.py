@@ -512,7 +512,8 @@ class TestFetcher(unittest.TestCase):
                           sleeper=lambda _: None)
         fetcher.get("https://example.invalid/p")
         _, headers = self.calls[0]
-        self.assertIn("Osprey", headers["User-Agent"])
+        from osprey import __version__
+        self.assertIn(f"Osprey/{__version__} ", headers["User-Agent"])
 
     def test_validators_are_stored_then_sent(self):
         fetcher = Fetcher(self.store, self._transport(), respect_robots=False,
@@ -546,6 +547,58 @@ class TestFetcher(unittest.TestCase):
         fetcher.get("https://example.invalid/b")
         self.assertEqual(len(waits), 1)
         self.assertGreater(waits[0], 3.0)
+
+
+class TestUnchangedPage(unittest.TestCase):
+    """A shop that answers 304 must still yield today's price."""
+
+    URL = "https://dealer.example/products/td-3"
+
+    def setUp(self):
+        self.store = Store(":memory:")
+        self.page = (FIXTURES / "synth_dealer.html").read_bytes()
+        self.status: list[int] = []
+        watch_id = self.store.add_watch(Watch(
+            name="TD-3", kind=WatchKind.EXACT, query_terms=("td-3",),
+            exclude_terms=("cover", "decal"), sources=(self.URL,)))
+        self.watch = self.store.get_watch(watch_id)
+
+    def tearDown(self):
+        self.store.close()
+
+    def _sweep(self, transport=None, **kwargs):
+        def shop(url, headers, timeout):
+            same = headers.get("If-None-Match") == '"v1"'
+            self.status.append(304 if same else 200)
+            return self.status[-1], {"etag": '"v1"'}, b"" if same else self.page
+        fetcher = Fetcher(self.store, transport or shop, respect_robots=False,
+                          sleeper=lambda _: None)
+        return sweep(self.store, self.watch, fetcher=fetcher, **kwargs)
+
+    def test_same_price_is_recorded_again(self):
+        first, second = self._sweep(), self._sweep()
+        self.assertEqual(self.status, [200, 304])
+        self.assertEqual(second.best().landed_minor, first.best().landed_minor)
+        self.assertEqual(self.store.counts()["observation"], 2)
+
+    def test_dry_run_does_not_hide_the_next_real_run(self):
+        self._sweep(persist=False)
+        self._sweep()
+        self.assertEqual(self.status, [200, 304])
+        self.assertEqual(self.store.counts()["observation"], 1)
+
+    def test_an_error_page_does_not_replace_the_copy(self):
+        self._sweep()
+        failed = self._sweep(lambda *_: (503, {"etag": '"busy"'}, b"sorry"))
+        self.assertEqual(failed.sources_failed, 1)
+        self.assertIsNotNone(self._sweep().best())
+        self.assertEqual(self.status, [200, 304])
+
+    def test_database_from_before_the_copy_was_kept(self):
+        self._sweep()
+        self.store.conn.execute("DELETE FROM http_body")
+        self.assertIsNotNone(self._sweep().best())
+        self.assertEqual(self.status, [200, 200])
 
 
 # --------------------------------------------------------------------------- #

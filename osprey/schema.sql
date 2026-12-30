@@ -150,3 +150,15 @@ CREATE TABLE IF NOT EXISTS http_cache (
     fetched_at     TEXT NOT NULL,
     status         INTEGER NOT NULL
 ) STRICT;
+
+-- --------------------------------------------------------------------------
+-- http_body — the page each set of validators describes.
+--
+-- A 304 carries no page.  Without this copy an unchanged price would be lost
+-- instead of recorded again.  A separate table, so that databases made before
+-- version 0.2.1 gain it on opening with no migration.
+-- --------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS http_body (
+    url   TEXT PRIMARY KEY,
+    body  TEXT NOT NULL
+) STRICT;

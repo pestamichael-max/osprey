@@ -2,7 +2,7 @@
 
 **Acquisition watch — price history for named instruments, normalised unit cost for commodity specifications.**
 
-Griswold & Hamilton · GH-OSPREY-001 · v0.2.0 · Python 3.11+ · standard library only
+Griswold & Hamilton · GH-OSPREY-001 · v0.2.1 · Python 3.11+ · standard library only
 
 ---
 
@@ -26,13 +26,13 @@ The two ride on the same machinery and rank on different scalars. Conflating the
 
 ```bash
 git clone https://github.com/pestamichael-max/osprey && cd osprey
-python3 -m unittest discover -s tests    # 78 tests, no network required
+python3 -m unittest discover -s tests    # 82 tests, no network required
 python3 -m osprey.cli init
 ```
 
 There is no installed `osprey` command yet. Wherever this page says `osprey`, type `python3 -m osprey.cli` from this folder. Osprey needs SQLite 3.37 or later, which most copies of Python 3.11 and later include.
 
-[DESIGN.md](DESIGN.md) lists the known faults. Read it before relying on the price history of single product pages.
+[DESIGN.md](DESIGN.md) is the design document and lists what changed in each version.
 
 No dependencies. Nothing to pin, nothing to audit, nothing to break in eighteen months.
 
@@ -204,7 +204,7 @@ Four disciplines in `fetch.py`, none of them merely decorative:
 
 1. **robots.txt consulted and obeyed**, per host, cached.
 2. **Per-host rate limiting**, one request per four seconds by default.
-3. **Conditional GET** with stored ETag / Last-Modified validators (RFC 9110 §13). An unchanged page costs a 304 and no body.
+3. **Conditional GET** with stored ETag / Last-Modified validators (RFC 9110 §13). An unchanged page costs a 304 and no body; Osprey reads its own copy again, so the price is still recorded.
 4. **Honest User-Agent** naming the tool and carrying a contact URL.
 
 Under *hiQ Labs v. LinkedIn*, 31 F.4th 1180 (9th Cir. 2022) — reaffirmed after *Van Buren v. United States*, 593 U.S. 374 (2021) — the CFAA's "without authorization" clause does not reach retrieval from a publicly accessible website; the gates-up-or-down inquiry finds no gate to lower on an open page. But that holding was expressly confined to the CFAA and left trespass to chattels, breach of contract, copyright and misappropriation intact. Trespass to chattels turns on *impairment of the server's function* — which is exactly the quantity those four disciplines drive toward zero.
@@ -277,7 +277,7 @@ osprey/
   engine.py     sweep orchestration; survives partial source failure
   cli.py        the whole presentation layer
 tests/
-  test_osprey.py    78 tests, no network
+  test_osprey.py    82 tests, no network
   fixtures/         saved pages and a mixed RAM catalog
 ```
 

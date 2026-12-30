@@ -20,7 +20,8 @@ Four disciplines, each of which exists for a reason beyond etiquette:
      latency argument for going faster, and every reason not to.
 
   3. **Conditional GET** using stored ETag / Last-Modified validators (RFC 9110
-     §13).  A page that has not changed costs a 304 and no body.  Over a
+     §13).  A page that has not changed costs a 304 and no body, and is read
+     from the copy kept at the last full fetch.  Over a
      watchlist swept daily for a year this is the difference between a rounding
      error of traffic and a nuisance.
 
@@ -62,8 +63,10 @@ from dataclasses import dataclass
 from typing import Callable, Protocol
 from urllib.parse import urlparse
 
+from . import __version__
+
 USER_AGENT = (
-    "Osprey/0.1 (Griswold & Hamilton acquisition watch; "
+    f"Osprey/{__version__} (Griswold & Hamilton acquisition watch; "
     "+https://github.com/pestamichael-max/osprey) Python-urllib"
 )
 
@@ -86,7 +89,8 @@ class Response:
         HTTP status, or 0 when the request never left the client (robots
         disallow, transport error).
     body:
-        Decoded text, empty on 304 or failure.
+        Decoded text; on 304, the copy kept from the last full fetch.  Empty on
+        failure, or on a 304 for which no copy is held.
     etag, last_modified:
         Validators returned by the origin, to be persisted for the next sweep.
     from_cache:
@@ -276,8 +280,14 @@ class Fetcher:
             "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5",
             "Accept-Encoding": "gzip",
         }
+        kept: str | None = None
         if conditional and self.store is not None:
-            etag, modified = self.store.get_validators(url)
+            # Without the page itself, a 304 would leave nothing to read, so
+            # validators are only sent when a copy is held.
+            kept = self.store.get_body(url)
+            etag, modified = (
+                self.store.get_validators(url) if kept is not None else (None, None)
+            )
             if etag:
                 headers["If-None-Match"] = etag
             if modified:
@@ -292,12 +302,10 @@ class Fetcher:
 
         etag = head.get("etag")
         modified = head.get("last-modified")
-        if self.store is not None:
-            self.store.put_validators(url, etag, modified, status)
-
         if status == 304:
             return Response(
-                url=url, status=304, etag=etag, last_modified=modified, from_cache=True
+                url=url, status=304, body=kept or "", etag=etag,
+                last_modified=modified, from_cache=True,
             )
         if status >= 400:
             return Response(url=url, status=status, error=f"HTTP {status}")
@@ -313,6 +321,12 @@ class Fetcher:
             body = raw.decode(charset, errors="replace")
         except LookupError:
             body = raw.decode("utf-8", errors="replace")
+
+        # Only a full page replaces the stored validators: they and the copy must
+        # always describe the same version.
+        if self.store is not None and 200 <= status < 300:
+            keep = conditional and bool(body) and bool(etag or modified)
+            self.store.put_page(url, etag, modified, status, body if keep else None)
 
         return Response(
             url=url, status=status, body=body, etag=etag, last_modified=modified

@@ -18,7 +18,7 @@ Stdlib only.  See README.md for the pipeline, the profile grammar, and the
 operating posture.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 from .models import Availability, Candidate, Condition, RawOffer, Watch, WatchKind
 from .rank import Economics

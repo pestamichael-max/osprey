@@ -403,10 +403,27 @@ class Store:
         ).fetchone()
         return (row["etag"], row["last_modified"]) if row else (None, None)
 
-    def put_validators(
-        self, url: str, etag: str | None, last_modified: str | None, status: int
+    def get_body(self, url: str) -> str | None:
+        """Return the page text kept from the last full fetch, or None."""
+        row = self.conn.execute(
+            "SELECT body FROM http_body WHERE url = ?", (url,)
+        ).fetchone()
+        return row["body"] if row else None
+
+    def put_page(
+        self,
+        url: str,
+        etag: str | None,
+        last_modified: str | None,
+        status: int,
+        body: str | None,
     ) -> None:
-        """Upsert the cache validators observed on the most recent fetch."""
+        """
+        Upsert the validators from a full fetch, with the page they describe.
+
+        Both are written in one transaction.  A None body removes any older
+        copy, which the new validators would no longer describe.
+        """
         self.conn.execute(
             """
             INSERT INTO http_cache (url, etag, last_modified, fetched_at, status)
@@ -419,6 +436,14 @@ class Store:
             """,
             (url, etag, last_modified, utcnow(), status),
         )
+        if body is None:
+            self.conn.execute("DELETE FROM http_body WHERE url = ?", (url,))
+        else:
+            self.conn.execute(
+                "INSERT INTO http_body (url, body) VALUES (?, ?) "
+                "ON CONFLICT(url) DO UPDATE SET body = excluded.body",
+                (url, body),
+            )
         self.conn.commit()
 
     # -- misc --------------------------------------------------------------- #

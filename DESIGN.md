@@ -29,20 +29,22 @@ Watch the shops you name and answer one of two questions:
 | Profiles cannot run code | People may share them |
 | Never disguise the program or get round a block | The shop decides who may read its pages |
 
-## Known faults
-
-These come from reading the code. They have not been fixed.
-
-1. **An unchanged product page counts as no reading.** For `page:` and `shopify-product:` sources, a shop may answer "not changed since last time". Osprey then records no price for that day and leaves that shop out of the ranking. The history can miss steady prices, and the best offer can be missed. Whole-shop `shopify:` sources are not affected.
-2. **A trial run can hide the next real one.** `--dry-run` still remembers the page version, so the next real run may meet fault 1.
-3. **The version sent to shops is out of date.** Requests say 0.1, but this is 0.2.0.
+## Known limits
 
 The README's gap register lists missing features. Among them, prices in different currencies are compared as if they were the same.
 
 ## Testing
 
-The 78 tests use saved, invented shop pages and never use the network. GitHub runs them on Python 3.11 and 3.14. No run against a real shop is recorded.
+The 82 tests use saved, invented shop pages and never use the network. GitHub runs them on Python 3.11 and 3.14. No run against a real shop is recorded.
 
 ## Using it fairly
 
 Some shops' terms do not allow automated price checks. Whoever runs Osprey is responsible for checking.
+
+## Changes
+
+**0.2.1, 29 December 2026.** Three faults fixed:
+
+1. When a shop said a product page had not changed, Osprey recorded no price that day and left the shop out of the ranking. It now keeps a copy of the page and reads that again. Older databases gain the new table when opened.
+2. A `--dry-run` could cause the same gap in the next real run. The copy fixes this too.
+3. Requests told shops the version was 0.1. They now always give the real version.
